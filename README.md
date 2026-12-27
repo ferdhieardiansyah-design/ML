@@ -15,6 +15,10 @@ Data in Brief 61, 111752), lisensi CC BY-NC-ND 4.0. Dipakai sampel terstratifika
     pip install -r requirements.txt
     python app.py                  # buka http://127.0.0.1:5000
 
+Untuk menjalankan versi Streamlit secara lokal:
+
+    streamlit run streamlit_app.py
+
 Di halaman utama, pilih **Buka kamera** untuk mengambil foto langsung atau unggah foto seperti biasa. Izinkan akses kamera saat diminta browser. Akses kamera memerlukan HTTPS atau alamat `localhost` (termasuk `127.0.0.1`).
 
 Foto yang prediksinya memiliki keyakinan di bawah 60% ditolak dengan pesan agar pengguna mengambil ulang foto buah yang terlihat jelas. Model dilatih untuk menilai kondisi buah, bukan sebagai pendeteksi objek umum; karena itu, foto bukan buah yang tetap mendapat keyakinan tinggi mungkin tidak terdeteksi.
@@ -31,6 +35,14 @@ Foto yang prediksinya memiliki keyakinan di bawah 60% ditolak dengan pesan agar 
 5. Cek log jika deploy gagal. Paket gratis Render memiliki RAM 512 MB, sedangkan aplikasi memuat TensorFlow dan dua model sekaligus; jika proses kehabisan memori, gunakan instance dengan RAM lebih besar.
 
 Render akan deploy ulang otomatis ketika ada perubahan yang di-push ke branch repository yang terhubung.
+
+## Deploy ke Streamlit Community Cloud
+1. Pastikan repository GitHub berisi `streamlit_app.py`, `inference.py`, `model/`, `static/`, dan `requirements.txt`.
+2. Buka [Streamlit Community Cloud](https://share.streamlit.io) dan hubungkan akun GitHub.
+3. Pilih **Create app**, repository, branch `main`, dan file utama `streamlit_app.py`.
+4. Tekan **Deploy**. Streamlit akan memasang dependensi dari `requirements.txt`.
+
+Jika deploy gagal karena batas memori, coba jalankan di lingkungan dengan RAM lebih besar. Aplikasi hanya memuat model yang dipilih; pergantian model dapat memerlukan pemuatan ulang.
 
 ## Model
 Transfer learning dari ImageNet: classifier dilatih dulu, lalu fine-tuning 30 layer terakhir.
