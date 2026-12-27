@@ -60,7 +60,7 @@ Transfer learning dari ImageNet: classifier dilatih dulu, lalu fine-tuning 30 la
 Dashboard hasil: http://127.0.0.1:5000/dashboard. Kode training: `train_fruitvision_5000.py`, hasil mentah: folder `hasil/`.
 
 ## Live demo
-(isi link setelah deploy)
+[(isi link setelah deploy)](https://rimbuncekbuah.streamlit.app/)
 
 ## Grafik
 ![EfficientNetB0_accuracy](EfficientNetB0_accuracy.png)
