@@ -326,88 +326,140 @@ with capture_column:
             label_visibility="collapsed",
         )
         if input_method == "Unggah foto":
-            image_file = st.file_uploader(
+            image_files = st.file_uploader(
                 "Pilih foto (JPG atau PNG)",
                 type=["jpg", "jpeg", "png"],
                 label_visibility="collapsed",
+                accept_multiple_files=True,
                 key="upload_image",
             )
         else:
-            image_file = st.camera_input(
+            camera_image = st.camera_input(
                 "Ambil foto buah", label_visibility="collapsed", key="camera_image"
             )
+            image_files = [camera_image] if camera_image is not None else []
 
-        image_bytes = image_file.getvalue() if image_file is not None else None
-        image_key = hashlib.sha256(image_bytes).hexdigest() if image_bytes else None
-        if image_bytes:
-            st.image(image_bytes, caption="Pratinjau foto buah", width="stretch")
+        image_inputs = [
+            {"name": image_file.name or f"Foto {index + 1}", "bytes": image_file.getvalue()}
+            for index, image_file in enumerate(image_files)
+        ]
+        image_key = (
+            tuple(hashlib.sha256(item["bytes"]).hexdigest() for item in image_inputs)
+            if image_inputs
+            else None
+        )
+        if image_inputs:
+            st.caption(f"{len(image_inputs)} foto dipilih")
+            preview_columns = st.columns(min(3, len(image_inputs)))
+            for index, item in enumerate(image_inputs):
+                with preview_columns[index % len(preview_columns)]:
+                    st.image(
+                        item["bytes"],
+                        caption=item["name"],
+                        width="stretch",
+                    )
 
         if st.button(
-            "Periksa kondisi buah  →",
+            f"Periksa {len(image_inputs)} foto  →"
+            if len(image_inputs) > 1
+            else "Periksa kondisi buah  →",
             type="primary",
             width="stretch",
-            disabled=image_file is None,
+            disabled=not image_inputs,
         ):
-            try:
-                x = preprocess(io.BytesIO(image_bytes))
-            except (UnidentifiedImageError, OSError, ValueError):
-                st.error("File tidak bisa dibaca. Gunakan foto JPG atau PNG.")
-            else:
-                with st.spinner("Sedang memeriksa foto..."):
-                    model = get_model(selected_model)
-                    probabilities, cam = predict_with_gradcam(model, x)
-                    st.session_state["prediction"] = {
-                        "key": (image_key, selected_model),
-                        "probabilities": probabilities.tolist(),
-                        "original": x[0].numpy().astype("uint8"),
-                        "gradcam": overlay(x, cam).astype("uint8"),
-                    }
+            results = []
+            with st.spinner(f"Sedang memeriksa {len(image_inputs)} foto..."):
+                model = get_model(selected_model)
+                progress = st.progress(0, text="Memeriksa foto 1...")
+                for index, item in enumerate(image_inputs):
+                    try:
+                        x = preprocess(io.BytesIO(item["bytes"]))
+                    except (UnidentifiedImageError, OSError, ValueError):
+                        results.append(
+                            {
+                                "name": item["name"],
+                                "error": "File tidak bisa dibaca. Gunakan foto JPG atau PNG.",
+                            }
+                        )
+                    else:
+                        probabilities, cam = predict_with_gradcam(model, x)
+                        results.append(
+                            {
+                                "name": item["name"],
+                                "probabilities": probabilities.tolist(),
+                                "original": x[0].numpy().astype("uint8"),
+                                "gradcam": overlay(x, cam).astype("uint8"),
+                            }
+                        )
+                    progress.progress(
+                        (index + 1) / len(image_inputs),
+                        text=f"Memeriksa foto {index + 1} dari {len(image_inputs)}...",
+                    )
+                progress.empty()
+            st.session_state["prediction"] = {
+                "key": (image_key, selected_model),
+                "results": results,
+            }
 
 prediction = st.session_state.get("prediction")
 if prediction and image_key and prediction["key"] == (image_key, selected_model):
-    probabilities = prediction["probabilities"]
-    best_index = max(range(len(probabilities)), key=probabilities.__getitem__)
-    confidence = probabilities[best_index]
-    verdict = CLASSES[best_index]
-    if confidence < MIN_PREDICTION_CONFIDENCE:
-        verdict += " · model kurang yakin"
+    colors = ("var(--c0)", "var(--c1)", "var(--c2)")
+    for result_index, result in enumerate(prediction["results"], start=1):
+        with st.container(border=True, key=f"results-card-{result_index}"):
+            if "error" in result:
+                st.markdown(
+                    f"""
+                    <div class="results-top">
+                      <div class="results-title"><h2>Foto {result_index}</h2>
+                        <p>{html.escape(result["name"])}</p></div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.error(result["error"])
+                continue
 
-    with st.container(border=True, key="results-card"):
-        st.markdown(
-            f"""
-            <div class="results-top">
-              <div class="results-title"><h2>Hasil pemeriksaan</h2>
-                <p>Perkiraan kondisi berdasarkan tampilan foto.</p></div>
-              <span class="verdict">{html.escape(verdict)}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        colors = ("var(--c0)", "var(--c1)", "var(--c2)")
-        rows = []
-        for index, (label, probability) in enumerate(zip(CLASSES, probabilities)):
-            safe_label = html.escape(label)
-            percentage = probability * 100
-            rows.append(
-                f'<div class="row"><div class="row-head"><span>{safe_label}</span>'
-                f'<span>{percentage:.1f}%</span></div><div class="track">'
-                f'<div class="fill" style="width:{percentage:.1f}%;background:{colors[index]}">'
-                "</div></div></div>"
+            probabilities = result["probabilities"]
+            best_index = max(range(len(probabilities)), key=probabilities.__getitem__)
+            confidence = probabilities[best_index]
+            verdict = CLASSES[best_index]
+            if confidence < MIN_PREDICTION_CONFIDENCE:
+                verdict += " · model kurang yakin"
+
+            st.markdown(
+                f"""
+                <div class="results-top">
+                  <div class="results-title"><h2>Hasil foto {result_index}</h2>
+                    <p>{html.escape(result["name"])} · Perkiraan dari tampilan foto.</p></div>
+                  <span class="verdict">{html.escape(verdict)}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-        st.markdown(f'<div class="bars">{"".join(rows)}</div>', unsafe_allow_html=True)
-        image_columns = st.columns(2)
-        with image_columns[0]:
-            st.image(
-                prediction["original"],
-                caption="Foto yang diperiksa",
-                width="stretch",
-            )
-        with image_columns[1]:
-            st.image(
-                prediction["gradcam"],
-                caption="Grad-CAM · area merah paling memengaruhi prediksi",
-                width="stretch",
-            )
+            rows = []
+            for index, (label, probability) in enumerate(zip(CLASSES, probabilities)):
+                safe_label = html.escape(label)
+                percentage = probability * 100
+                rows.append(
+                    f'<div class="row"><div class="row-head"><span>{safe_label}</span>'
+                    f'<span>{percentage:.1f}%</span></div><div class="track">'
+                    f'<div class="fill" style="width:{percentage:.1f}%;background:{colors[index]}">'
+                    "</div></div></div>"
+                )
+            st.markdown(f'<div class="bars">{"".join(rows)}</div>', unsafe_allow_html=True)
+            image_columns = st.columns(2)
+            with image_columns[0]:
+                st.image(
+                    result["original"],
+                    caption="Foto yang diperiksa",
+                    width="stretch",
+                )
+            with image_columns[1]:
+                st.image(
+                    result["gradcam"],
+                    caption="Grad-CAM · area merah paling memengaruhi prediksi",
+                    width="stretch",
+                )
 
 st.markdown(
     """

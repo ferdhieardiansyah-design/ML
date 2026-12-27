@@ -19,7 +19,7 @@ Untuk menjalankan versi Streamlit secara lokal:
 
     streamlit run streamlit_app.py
 
-Di halaman utama, pilih **Buka kamera** untuk mengambil foto langsung atau unggah foto seperti biasa. Izinkan akses kamera saat diminta browser. Akses kamera memerlukan HTTPS atau alamat `localhost` (termasuk `127.0.0.1`).
+Di halaman utama, unggah satu atau beberapa foto JPG/PNG sekaligus; hasil tiap foto akan ditampilkan terpisah. Pilih **Buka kamera** untuk mengambil satu foto langsung. Izinkan akses kamera saat diminta browser. Akses kamera memerlukan HTTPS atau alamat `localhost` (termasuk `127.0.0.1`).
 
 Foto yang prediksinya memiliki keyakinan di bawah 60% ditolak dengan pesan agar pengguna mengambil ulang foto buah yang terlihat jelas. Model dilatih untuk menilai kondisi buah, bukan sebagai pendeteksi objek umum; karena itu, foto bukan buah yang tetap mendapat keyakinan tinggi mungkin tidak terdeteksi.
 
