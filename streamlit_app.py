@@ -422,9 +422,23 @@ if prediction and image_key and prediction["key"] == (image_key, selected_model)
             probabilities = result["probabilities"]
             best_index = max(range(len(probabilities)), key=probabilities.__getitem__)
             confidence = probabilities[best_index]
-            verdict = CLASSES[best_index]
             if confidence < MIN_PREDICTION_CONFIDENCE:
-                verdict += " · model kurang yakin"
+                st.markdown(
+                    f"""
+                    <div class="results-top">
+                      <div class="results-title"><h2>Foto {result_index}</h2>
+                        <p>{html.escape(result["name"])}</p></div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.error(
+                    "Foto ini tidak dikenali sebagai buah atau model belum cukup yakin. "
+                    "Silakan unggah atau ambil foto buah yang terlihat jelas."
+                )
+                continue
+
+            verdict = CLASSES[best_index]
 
             st.markdown(
                 f"""
