@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 from PIL import UnidentifiedImageError
 
-from inference import (
+from fruit_inference import (
     MIN_IMAGENET_FRUIT_PROBABILITY,
     MODEL_NAMES,
     fruit_probability,

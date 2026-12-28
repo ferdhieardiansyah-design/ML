@@ -1,7 +1,7 @@
 import numpy as np
 from flask import Flask, jsonify, render_template, request
 
-from inference import (
+from fruit_inference import (
     data_url,
     load_classes,
     load_models,

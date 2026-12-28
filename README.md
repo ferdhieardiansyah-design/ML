@@ -37,7 +37,7 @@ Di versi Streamlit, foto diperiksa dahulu dengan MobileNetV2 ImageNet. Jika gabu
 Render akan deploy ulang otomatis ketika ada perubahan yang di-push ke branch repository yang terhubung.
 
 ## Deploy ke Streamlit Community Cloud
-1. Pastikan repository GitHub berisi `streamlit_app.py`, `inference.py`, `model/`, `static/`, dan `requirements.txt`.
+1. Pastikan repository GitHub berisi `streamlit_app.py`, `fruit_inference.py`, `model/`, `static/`, dan `requirements.txt`.
 2. Buka [Streamlit Community Cloud](https://share.streamlit.io) dan hubungkan akun GitHub.
 3. Pilih **Create app**, repository, branch `main`, dan file utama `streamlit_app.py`.
 4. Tekan **Deploy**. Streamlit akan memasang dependensi dari `requirements.txt`.
