@@ -10,6 +10,9 @@ from PIL import Image, ImageOps
 
 MODEL_DIR = Path(__file__).parent / "model"
 MODEL_NAMES = ("EfficientNetB0", "MobileNetV2")
+# MobileNetV2 ImageNet classes for common fruits.
+IMAGENET_FRUIT_CLASS_IDS = (948, 949, 950, 951, 952, 953, 954, 955, 956, 957)
+MIN_IMAGENET_FRUIT_PROBABILITY = 0.005
 
 
 def load_classes():
@@ -20,6 +23,21 @@ def load_model(name):
     if name not in MODEL_NAMES:
         raise ValueError(f"Model tidak dikenal: {name}")
     return tf.keras.models.load_model(MODEL_DIR / f"{name}.keras", compile=False)
+
+
+def load_fruit_detector():
+    weights_path = MODEL_DIR / "mobilenet_v2_imagenet.h5"
+    return tf.keras.applications.MobileNetV2(
+        include_top=True,
+        weights=str(weights_path),
+    )
+
+
+def fruit_probability(detector, x):
+    x = tf.keras.applications.mobilenet_v2.preprocess_input(x)
+    scores = detector(x, training=False)[0]
+    fruit_scores = tf.gather(scores, IMAGENET_FRUIT_CLASS_IDS)
+    return float(tf.reduce_sum(fruit_scores).numpy())
 
 
 def load_models():

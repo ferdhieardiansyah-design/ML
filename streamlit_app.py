@@ -7,8 +7,11 @@ import streamlit as st
 from PIL import UnidentifiedImageError
 
 from inference import (
+    MIN_IMAGENET_FRUIT_PROBABILITY,
     MODEL_NAMES,
+    fruit_probability,
     load_classes,
+    load_fruit_detector,
     load_model,
     overlay,
     predict_with_gradcam,
@@ -223,6 +226,11 @@ def get_model(name):
     return load_model(name)
 
 
+@st.cache_resource(max_entries=1)
+def get_fruit_detector():
+    return load_fruit_detector()
+
+
 CLASSES = get_classes()
 
 st.markdown(
@@ -369,6 +377,7 @@ with capture_column:
         ):
             results = []
             with st.spinner(f"Sedang memeriksa {len(image_inputs)} foto..."):
+                detector = get_fruit_detector()
                 model = get_model(selected_model)
                 progress = st.progress(0, text="Memeriksa foto 1...")
                 for index, item in enumerate(image_inputs):
@@ -382,15 +391,27 @@ with capture_column:
                             }
                         )
                     else:
-                        probabilities, cam = predict_with_gradcam(model, x)
-                        results.append(
-                            {
-                                "name": item["name"],
-                                "probabilities": probabilities.tolist(),
-                                "original": x[0].numpy().astype("uint8"),
-                                "gradcam": overlay(x, cam).astype("uint8"),
-                            }
-                        )
+                        fruit_score = fruit_probability(detector, x)
+                        if fruit_score < MIN_IMAGENET_FRUIT_PROBABILITY:
+                            results.append(
+                                {
+                                    "name": item["name"],
+                                    "error": (
+                                        "Objek pada foto tidak dikenali sebagai buah. "
+                                        "Silakan unggah atau ambil foto buah yang terlihat jelas."
+                                    ),
+                                }
+                            )
+                        else:
+                            probabilities, cam = predict_with_gradcam(model, x)
+                            results.append(
+                                {
+                                    "name": item["name"],
+                                    "probabilities": probabilities.tolist(),
+                                    "original": x[0].numpy().astype("uint8"),
+                                    "gradcam": overlay(x, cam).astype("uint8"),
+                                }
+                            )
                     progress.progress(
                         (index + 1) / len(image_inputs),
                         text=f"Memeriksa foto {index + 1} dari {len(image_inputs)}...",

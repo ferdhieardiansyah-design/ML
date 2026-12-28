@@ -21,7 +21,7 @@ Untuk menjalankan versi Streamlit secara lokal:
 
 Di halaman utama, unggah satu atau beberapa foto JPG/PNG sekaligus; hasil tiap foto akan ditampilkan terpisah. Pilih **Buka kamera** untuk mengambil satu foto langsung. Izinkan akses kamera saat diminta browser. Akses kamera memerlukan HTTPS atau alamat `localhost` (termasuk `127.0.0.1`).
 
-Foto yang prediksinya memiliki keyakinan di bawah 60% ditolak dengan pesan agar pengguna mengambil ulang foto buah yang terlihat jelas. Model dilatih untuk menilai kondisi buah, bukan sebagai pendeteksi objek umum; karena itu, foto bukan buah yang tetap mendapat keyakinan tinggi mungkin tidak terdeteksi.
+Di versi Streamlit, foto diperiksa dahulu dengan MobileNetV2 ImageNet. Jika gabungan probabilitas kelas buahnya di bawah 0,5%, foto ditolak; prediksi kondisi dengan keyakinan di bawah 60% juga ditolak. Pemeriksaan ini membantu menyaring foto seperti tangkapan layar, tetapi tetap heuristik dan dapat keliru pada buah yang rusak, tertutup, atau difoto dari sudut yang tidak biasa.
 
 ## Deploy ke Render
 1. Buat repository GitHub khusus untuk proyek ini, lalu push `app.py`, `templates/`, `model/`, `requirements.txt`, dan file proyek lain yang diperlukan. Jangan unggah `.venv` atau seluruh folder home; `.gitignore` sudah mengecualikan `.venv`.
@@ -46,6 +46,8 @@ Jika deploy gagal karena batas memori, coba jalankan di lingkungan dengan RAM le
 
 ## Model
 Transfer learning dari ImageNet: classifier dilatih dulu, lalu fine-tuning 30 layer terakhir.
+
+Streamlit memakai bobot MobileNetV2 ImageNet tambahan di `model/mobilenet_v2_imagenet.h5` untuk menyaring foto yang tidak dikenali sebagai buah. Bobot berasal dari [Keras Applications](https://storage.googleapis.com/tensorflow/keras-applications/mobilenet_v2/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.0_224.h5).
 
 ## Hasil (test, 626 gambar)
 | Model | Val macro F1 | Test accuracy | Test macro F1 | Parameter |
